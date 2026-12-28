@@ -322,6 +322,11 @@ func (list *snapMsgList) resolveSeqInterval(seqSet []command.SeqRange) ([]SeqInt
 }
 
 func (list *snapMsgList) resolveUIDInterval(seqSet []command.SeqRange) ([]UIDInterval, error) {
+	// RFC 3501 section 6.4.8 ignores non-existent UIDs, so a UID set on an empty mailbox matches nothing instead of failing.
+	if list.len() == 0 {
+		return nil, nil
+	}
+
 	res := make([]UIDInterval, 0, len(seqSet))
 
 	for _, uidRange := range seqSet {
@@ -425,11 +430,6 @@ func (list *snapMsgList) getMessagesInSeqRange(seqSet []command.SeqRange) ([]sna
 
 func (list *snapMsgList) getMessagesInUIDRange(seqSet []command.SeqRange) ([]snapMsgWithSeq, error) {
 	var res []snapMsgWithSeq
-
-	// If there are no messages in the mailbox, we still resolve without error.
-	if list.len() == 0 {
-		return nil, nil
-	}
 
 	intervals, err := list.resolveUIDInterval(seqSet)
 	if err != nil {
